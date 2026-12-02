@@ -1,0 +1,192 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String           @id @default(uuid())
+  name            String
+  email           String           @unique
+  passwordHash    String
+  role            String           @default("tourist")
+  preferredLang   String           @default("en")
+  createdAt       DateTime         @default(now())
+  favourites      Favourite[]
+  visits          Visit[]
+  mediaUploaded   Media[]
+  analyticsEvents AnalyticsEvent[]
+}
+
+model Destination {
+  id              String             @id
+  name            String
+  city            String
+  state           String
+  region          String
+  category        String
+  summary         String
+  significance    String
+  lat             Float
+  lng             Float
+  image           String             @default("")
+  attribution     String             @default("")
+  published       Boolean            @default(true)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  gallery         DestinationImage[]
+  routeStops      RouteStop[]
+  timelineEvents  TimelineEvent[]
+  arContents      ARContent[]
+  media           Media[]
+  favourites      Favourite[]
+  visits          Visit[]
+  analyticsEvents AnalyticsEvent[]
+}
+
+model DestinationImage {
+  id            String      @id @default(uuid())
+  destinationId String
+  url           String
+  credit        String      @default("")
+  pageUrl       String      @default("")
+  sortOrder     Int         @default(0)
+  destination   Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+
+  @@index([destinationId, sortOrder])
+}
+
+model Route {
+  id              String           @id @default(uuid())
+  title           String
+  description     String
+  durationHours   Float
+  difficulty      String
+  coverImage      String           @default("")
+  published       Boolean          @default(true)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  stops           RouteStop[]
+  analyticsEvents AnalyticsEvent[]
+}
+
+model RouteStop {
+  id            String      @id @default(uuid())
+  routeId       String
+  destinationId String
+  sortOrder     Int
+  note          String      @default("")
+  route         Route       @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  destination   Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+
+  @@index([routeId, sortOrder])
+}
+
+model TimelineEvent {
+  id            String      @id @default(uuid())
+  destinationId String
+  year          Int
+  title         String
+  description   String
+  sourceNote    String
+  sortOrder     Int         @default(0)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  destination   Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+
+  @@index([destinationId, sortOrder, year])
+}
+
+model ARContent {
+  id            String      @id @default(uuid())
+  destinationId String
+  title         String
+  type          String
+  modelUrl      String      @default("")
+  thumbnailUrl  String      @default("")
+  narrationText String      @default("")
+  status        String      @default("draft")
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  destination   Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+
+  @@index([destinationId, status])
+}
+
+model Media {
+  id            String       @id @default(uuid())
+  destinationId String?
+  type          String
+  url           String
+  title         String
+  language      String       @default("")
+  credit        String       @default("")
+  licence       String       @default("")
+  sizeBytes     Int
+  mimeType      String
+  uploadedBy    String?
+  createdAt     DateTime     @default(now())
+  destination   Destination? @relation(fields: [destinationId], references: [id], onDelete: SetNull)
+  uploader      User?        @relation(fields: [uploadedBy], references: [id], onDelete: SetNull)
+
+  @@index([destinationId, type])
+}
+
+model Translation {
+  id         String @id @default(uuid())
+  entityType String
+  entityId   String
+  field      String
+  lang       String
+  value      String
+
+  @@unique([entityType, entityId, field, lang])
+  @@index([entityType, entityId, lang])
+}
+
+model Language {
+  code    String  @id
+  name    String
+  enabled Boolean @default(false)
+}
+
+model Favourite {
+  id            String      @id @default(uuid())
+  userId        String
+  destinationId String
+  createdAt     DateTime    @default(now())
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  destination   Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, destinationId])
+}
+
+model Visit {
+  id            String      @id @default(uuid())
+  userId        String
+  destinationId String
+  visitedAt     DateTime    @default(now())
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  destination   Destination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, destinationId])
+}
+
+model AnalyticsEvent {
+  id            String       @id @default(uuid())
+  type          String
+  destinationId String?
+  routeId       String?
+  userId        String?
+  sessionId     String
+  createdAt     DateTime     @default(now())
+  destination   Destination? @relation(fields: [destinationId], references: [id], onDelete: SetNull)
+  route         Route?       @relation(fields: [routeId], references: [id], onDelete: SetNull)
+  user          User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([type, createdAt])
+  @@index([sessionId, destinationId, type, createdAt])
+}
