@@ -7,6 +7,9 @@ process.env.JWT_SECRET = 'test-secret-for-vitest-1234567890';
 if (!process.env.DATABASE_URL) {
   process.env.DATABASE_URL = 'postgresql://postgres:postgres@localhost:5432/heritage_route_test?schema=public';
 }
+if (!process.env.DIRECT_URL) {
+  process.env.DIRECT_URL = process.env.DATABASE_URL;
+}
 
 const { createApp } = await import('../src/app.js');
 const { prisma } = await import('../src/prisma.js');
