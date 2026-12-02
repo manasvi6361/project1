@@ -29,7 +29,7 @@ export function resolveAssetUrl(url) {
   return url;
 }
 
-export const http = axios.create({ baseURL: API_URL, timeout: 15000 });
+export const http = axios.create({ baseURL: API_URL, timeout: 45000 });
 
 http.interceptors.request.use((config) => {
   const token = localStorage.getItem('hr_token');

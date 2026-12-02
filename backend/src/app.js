@@ -30,6 +30,7 @@ function getLanIp() {
 
 export function createApp() {
   const app = express();
+  app.set('trust proxy', 1);
 
   app.use(
     helmet({
@@ -39,13 +40,14 @@ export function createApp() {
 
   const allowedOrigins = config.clientOrigin
     .split(',')
-    .map((s) => s.trim())
+    .map((s) => s.trim().replace(/\/+$/, ''))
     .filter(Boolean);
 
   app.use(
     cors({
       origin: (origin, callback) => {
-        if (!origin || allowedOrigins.includes(origin)) {
+        const normalized = origin ? origin.replace(/\/+$/, '') : '';
+        if (!normalized || allowedOrigins.includes(normalized)) {
           return callback(null, true);
         }
         if (
